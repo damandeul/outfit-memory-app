@@ -235,3 +235,37 @@ test('다른 만남의 핵심 동일 추천은 실제 날짜와 만남을 약하
   await page.getByLabel('언제 만날 예정이야?').fill('2026-07-10'); await page.getByLabel('어떤 만남이야?').fill('새 수업'); await page.getByRole('button',{name:'코디 추천받기'}).click();
   await expect(page.getByText('다른 일정에서 2026-07-02 · 다른 수업에 같은 핵심 조합을 입었어요').first()).toBeVisible();
 });
+test('기존 v1 옷장과 기록을 열어도 사진, 초안, 저장값이 바뀌지 않는다', async ({page}) => {
+  await openDb(page)
+  await seedDuplicateHistory(page)
+  const snapshot = () => page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((resolve,reject)=>{
+      const request = indexedDB.open('angyeopchyeo')
+      request.onsuccess = () => resolve(request.result)
+      request.onerror = () => reject(request.error)
+    })
+    const rows = await Promise.all(['garments','outfits','drafts'].map(name =>
+      new Promise<unknown[]>((resolve,reject)=>{
+        const request = db.transaction(name).objectStore(name).getAll()
+        request.onsuccess = () => resolve(request.result)
+        request.onerror = () => reject(request.error)
+      })
+    ))
+    db.close()
+    return {version: db.version, rows}
+  })
+  const before = await snapshot()
+  expect(before.version).toBe(1)
+  expect(before.rows.map(store=>store.length)).toEqual([2,2,1])
+  await page.reload()
+  await expect(page.locator('.card')).toHaveCount(2)
+  for (const width of [320,390,768,1440]) {
+    await page.setViewportSize({width,height:844})
+    expect(await page.locator('.chips button').evaluateAll(buttons=>buttons.every(button=>button.scrollWidth<=button.clientWidth))).toBe(true)
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
+  }
+  await page.getByRole('button',{name:'기록',exact:true}).click()
+  await expect(page.locator('.record')).toHaveCount(3)
+  await page.getByRole('button',{name:'다음 만남'}).click()
+  expect(await snapshot()).toEqual(before)
+})

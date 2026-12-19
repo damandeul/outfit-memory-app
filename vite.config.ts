@@ -10,13 +10,13 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icon.svg'],
+      includeAssets: ['icon.svg','rack.svg'],
       manifest: {
         name: '안겹쳐',
         short_name: '안겹쳐',
         description: '로컬 우선 착장 기억 앱',
-        theme_color: '#6d3ce7',
-        background_color: '#f8f5ff',
+        theme_color: '#116354',
+        background_color: '#fafbf9',
         display: 'standalone',
         lang: 'ko',
         start_url: base,
